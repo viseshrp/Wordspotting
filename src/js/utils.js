@@ -89,8 +89,6 @@ export function buildSiteRegex(pattern) {
     if (!cleaned) return null;
 
     try {
-        // First, check if the pattern is already a valid regex.
-        new RegExp(cleaned);
         return new RegExp(cleaned, "i");
     } catch (_e) {
         // If it's not a valid regex, treat it as a wildcard pattern.
