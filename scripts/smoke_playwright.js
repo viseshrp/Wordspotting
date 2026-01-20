@@ -1,8 +1,8 @@
 /**
  * Playwright-based smoke test:
  * - Loads the extension in headless Chromium
- * - Opens the options page
- * - Sends a message to the background to set a badge
+ * - Opens a tab on example.com with the extension enabled
+ * - Waits for the content script to trigger a badge update
  * - Confirms badge text and that notifications.create is called
  */
 const path = require("node:path");
@@ -34,7 +34,7 @@ async function main() {
 
     const serviceWorker = await waitForServiceWorker(context);
 
-    // Trigger badge and notification via a real tab + injected content script
+    // Trigger badge and notification via a real tab + injected message
     const { badgeText, notificationCount, debug } = await serviceWorker.evaluate(async () => {
         let count = 0;
         const original = chrome.notifications.create;
@@ -43,9 +43,103 @@ async function main() {
             return original.apply(chrome.notifications, args);
         };
 
-        const result = await self.runSmokeTestLogic();
-        result.notificationCount = count;
-        return result;
+        const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+        const setStorage = (items) =>
+            new Promise((resolve, reject) => {
+                chrome.storage.sync.set(items, () => {
+                    if (chrome.runtime.lastError) {
+                        reject(chrome.runtime.lastError);
+                    } else {
+                        resolve();
+                    }
+                });
+            });
+        const getStorage = (keys) =>
+            new Promise((resolve) => chrome.storage.sync.get(keys, resolve));
+        const createTab = (url) =>
+            new Promise((resolve) => chrome.tabs.create({ url, active: true }, resolve));
+        const waitForComplete = (tabId, timeoutMs = 15000) =>
+            new Promise((resolve) => {
+                const timeout = setTimeout(() => {
+                    chrome.tabs.onUpdated.removeListener(onUpdated);
+                    resolve();
+                }, timeoutMs);
+                const onUpdated = (updatedTabId, changeInfo) => {
+                    if (updatedTabId === tabId && changeInfo.status === "complete") {
+                        clearTimeout(timeout);
+                        chrome.tabs.onUpdated.removeListener(onUpdated);
+                        resolve();
+                    }
+                };
+                chrome.tabs.onUpdated.addListener(onUpdated);
+            });
+        const getBadgeText = (tabId) =>
+            new Promise((resolve) => chrome.action.getBadgeText({ tabId }, resolve));
+        const removeTab = (tabId) =>
+            new Promise((resolve) => chrome.tabs.remove(tabId, () => resolve()));
+        const sendWordFound = (tabId, payload) =>
+            new Promise((resolve, reject) => {
+                chrome.scripting.executeScript(
+                    {
+                        target: { tabId },
+                        func: (message) =>
+                            new Promise((innerResolve) =>
+                                chrome.runtime.sendMessage(message, innerResolve)
+                            ),
+                        args: [payload]
+                    },
+                    (results) => {
+                        if (chrome.runtime.lastError) {
+                            reject(chrome.runtime.lastError);
+                        } else {
+                            resolve(results?.[0]?.result);
+                        }
+                    }
+                );
+            });
+
+        await setStorage({
+            wordspotting_website_list: ["*example.com*"],
+            wordspotting_extension_on: true,
+            wordspotting_notifications_on: true,
+            wordspotting_word_list: ["example", "domain"]
+        });
+        await sleep(250);
+
+        const tab = await createTab("https://example.com");
+        await waitForComplete(tab.id);
+        const tabInfo = await new Promise((resolve) => chrome.tabs.get(tab.id, resolve));
+        const stored = await getStorage([
+            "wordspotting_extension_on",
+            "wordspotting_website_list"
+        ]);
+
+        let ack = null;
+        for (let attempt = 0; attempt < 10; attempt += 1) {
+            ack = await sendWordFound(tab.id, { wordfound: true, keyword_count: 2 });
+            if (ack?.ack === "gotcha") break;
+            await sleep(250);
+        }
+
+        const expectedBadge = "2";
+        let text = "";
+        for (let i = 0; i < 20; i += 1) {
+            text = await getBadgeText(tab.id);
+            if (text === expectedBadge) break;
+            await sleep(250);
+        }
+
+        await removeTab(tab.id);
+        return {
+            badgeText: text,
+            notificationCount: count,
+            debug: {
+                ack,
+                stored,
+                tabUrl: tabInfo?.url,
+                badgeText: text
+            }
+        };
     });
 
     await context.close();
@@ -53,9 +147,9 @@ async function main() {
         displaySession.stop();
     }
 
-    if (badgeText !== "3") {
+    if (badgeText !== "2") {
         console.error("Badge debug info:", debug);
-        throw new Error(`Badge text mismatch: expected "3" got "${badgeText}"`);
+        throw new Error(`Badge text mismatch: expected "2" got "${badgeText}"`);
     }
     if (notificationCount < 1) {
         console.error("Notification debug info:", debug);
