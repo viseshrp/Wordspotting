@@ -98,7 +98,7 @@ if (typeof document !== 'undefined') {
 
 function addSite(input: HTMLInputElement) {
   const rawValue = input.value;
-  if (!rawValue || !rawValue.trim()) {
+  if (!rawValue.trim()) {
     shakeInput(input);
     return;
   }
@@ -135,7 +135,7 @@ function addSite(input: HTMLInputElement) {
 
 function addWord(input: HTMLInputElement) {
   const rawValue = input.value;
-  if (!rawValue || !rawValue.trim()) {
+  if (!rawValue.trim()) {
     shakeInput(input);
     return;
   }

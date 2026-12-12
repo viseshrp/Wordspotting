@@ -76,7 +76,7 @@ Wordspotting is a Chrome extension that scans pages for user-defined keywords an
 
 ### Prerequisites
 
-- Node.js 20+
+- Node.js 24 LTS (24.15.0 or newer in the 24.x series)
 - pnpm 10+
 
 ### Install

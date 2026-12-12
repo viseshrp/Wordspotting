@@ -1,6 +1,6 @@
 import { defineConfig } from 'wxt';
 
-const manifestVersion = process.env.RELEASE_VERSION ?? process.env.npm_package_version ?? '1.0.1';
+const manifestVersion = process.env.RELEASE_VERSION ?? process.env.npm_package_version ?? '1.0.2';
 const MANIFEST_KEY =
   'MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAxTXma4csNnYitWbhLXF3YvLIIs+I0ILdscV2sz4FP8MMIJFaeC7Jkx4jpPhqfV5HqQhpinrYxtopjFSsc280YdNbNwG2DK8MVVzjrn5Rf5SE9vlFg7qPJ24PGyef72ptZCitt9owS/4xx7SQHspxmLT74Mbx29ecb5opRJhRn++Cl/E8UZDS4H47RJIU3NzroUpfpWwZxWkZmscp4dGWUfqwMGftMHiztnPytk6ccPp14vg0Gj+HnXaSYsx/gvwnRUqMbH8FcxS4u6lpg36367ZajKps4dosRhsod0VC0XFlDskPm9eImYuGPrtMNASpKrS2fbEU5zs69limEhqgIwIDAQAB';
 

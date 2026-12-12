@@ -84,11 +84,16 @@ function init() {
   });
 }
 
+function getRenderedBodyText() {
+  // biome-ignore lint/performance/useDomNodeTextContent: Matches must exclude hidden text, styles and scripts.
+  return document.body?.innerText ?? '';
+}
+
 /**
  * Wrapper around core scanner to keep existing interface.
  */
 export function getWordList(keywordList: string[], bodyText?: string) {
-  const textToScan = typeof bodyText === 'string' ? bodyText : (document.body ? document.body.innerText : '');
+  const textToScan = typeof bodyText === 'string' ? bodyText : getRenderedBodyText();
   return scanTextForKeywords(keywordList, textToScan);
 }
 
@@ -149,7 +154,7 @@ export function deferUntilPageIdle() {
 export async function performScan(signal?: AbortSignal) {
   try {
     if (signal?.aborted) return;
-    if (!browser.runtime || !browser.runtime.id) return;
+    if (!browser.runtime?.id) return;
 
     const items = await getFromStorage<Record<string, unknown>>([
       'wordspotting_word_list',
@@ -222,7 +227,7 @@ async function performHighlightScan(keywordList: string[], color: string, signal
   } catch (e) {
     logExtensionError('Highlight worker scan failed', e, { operation: 'runtime_context' });
     // Fall back to non-highlight scan for count/badge continuity.
-    return performStandardScan(keywordList, document.body.innerText);
+    return performStandardScan(keywordList, getRenderedBodyText());
   }
 }
 
@@ -256,7 +261,7 @@ export function getTextNodes(root: Node | null) {
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
     acceptNode: (node) => {
       // Filter out empty or whitespace-only nodes to save processing
-      if (!node.nodeValue || !node.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
+      if (!node.nodeValue?.trim()) return NodeFilter.FILTER_REJECT;
       // Filter out script/style/etc
       if (node.parentNode && ['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEXTAREA', 'INPUT'].includes((node.parentNode as Element).tagName)) {
         return NodeFilter.FILTER_REJECT;
@@ -363,7 +368,7 @@ export async function getBodyTextSnapshot(signal?: AbortSignal) {
 
   if (signal?.aborted) return '';
 
-  const text = document.body ? document.body.innerText || '' : '';
+  const text = getRenderedBodyText();
   lastSnapshot = { text, timestamp: now };
   return text;
 }

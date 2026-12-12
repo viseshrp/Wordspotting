@@ -87,7 +87,7 @@ document.addEventListener('DOMContentLoaded', () => {
     addSiteBtn.addEventListener('click', () => {
       browser.tabs.query({ active: true, currentWindow: true }).then(async (tabs) => {
         const tab = tabs[0];
-        if (!tab || !tab.url || typeof tab.id !== 'number') return;
+        if (!tab?.url || typeof tab.id !== 'number') return;
 
         const scope = getSelectedScope();
         const pattern = buildPatternForTab(tab.url, scope);

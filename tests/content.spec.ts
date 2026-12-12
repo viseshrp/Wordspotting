@@ -20,7 +20,11 @@ describe('content helpers', () => {
   beforeEach(async () => {
     vi.resetModules();
     (globalThis as unknown as { __WORDSPOTTING_CONTENT_LOADED__: boolean }).__WORDSPOTTING_CONTENT_LOADED__ = false;
-    (globalThis as unknown as { document: Document }).document = document;
+    // jsdom has no layout engine. These fixtures contain only visible text.
+    Object.defineProperty(document.body, 'innerText', {
+      configurable: true,
+      get: () => document.body.textContent
+    });
     document.body.innerHTML = '<div></div>';
 
     const mockBrowser = browser as unknown as BrowserMock;
@@ -60,13 +64,13 @@ describe('content helpers', () => {
   });
 
   test('getWordList finds keywords case-insensitively', () => {
-    document.body.innerText = 'This has alpha and beta.';
+    document.body.textContent = 'This has alpha and beta.';
     const result = content.getWordList(['ALPHA', 'beta']);
     expect(result.sort()).toEqual(['ALPHA', 'beta']);
   });
 
   test('getWordList skips invalid regex', () => {
-    document.body.innerText = 'foo';
+    document.body.textContent = 'foo';
     const result = content.getWordList(['[bad']);
     expect(result).toEqual([]);
   });
@@ -93,10 +97,10 @@ describe('content helpers', () => {
   });
 
   test('getBodyTextSnapshot caches within window', async () => {
-    document.body.innerText = 'first';
+    document.body.textContent = 'first';
     const signal = { aborted: false } as AbortSignal;
     const first = await content.getBodyTextSnapshot(signal);
-    document.body.innerText = 'second';
+    document.body.textContent = 'second';
     const second = await content.getBodyTextSnapshot(signal);
     expect(first).toBe(second);
   });
@@ -108,7 +112,7 @@ describe('content helpers', () => {
   });
 
   test('performScan sends message when keywords match', async () => {
-    document.body.innerText = 'sample keyword';
+    document.body.textContent = 'sample keyword';
     const mockBrowser = browser as unknown as BrowserMock;
     mockBrowser.storage.sync.get = vi.fn((keys: unknown, cb?: (items: Record<string, unknown>) => void) => {
       if (Array.isArray(keys)) {
@@ -126,7 +130,7 @@ describe('content helpers', () => {
   });
 
   test('performScan applies highlights when enabled', async () => {
-    document.body.innerText = 'sample keyword';
+    document.body.textContent = 'sample keyword';
 
     const mockBrowser = browser as unknown as BrowserMock;
     mockBrowser.storage.sync.get = vi.fn((_keys: unknown, cb?: (items: Record<string, unknown>) => void) => cb?.({
@@ -144,7 +148,7 @@ describe('content helpers', () => {
   });
 
   test('performScan does not apply highlights when offscreen highlight scan fails', async () => {
-    document.body.innerText = 'sample keyword in page';
+    document.body.textContent = 'sample keyword in page';
 
     const mockBrowser = browser as unknown as BrowserMock;
     mockBrowser.storage.sync.get = vi.fn((_keys: unknown, cb?: (items: Record<string, unknown>) => void) => cb?.({

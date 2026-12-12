@@ -1,6 +1,6 @@
 {
   "name": "wordspotting",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Get notified when a word is found in a web page.",
   "private": true,
   "type": "module",
@@ -22,18 +22,18 @@
     "test:e2e": "pnpm build:e2e && playwright test"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.5.13",
-    "@playwright/test": "~1.58.2",
-    "@types/chrome": "^0.2.9",
-    "@types/node": "^26.5.1",
-    "@vitest/coverage-v8": "^5.0.0",
+    "@biomejs/biome": "^2.6.10",
+    "@playwright/test": "~1.66.0",
+    "@types/chrome": "^0.3.10",
+    "@types/node": "^26.6.12",
+    "@vitest/coverage-v8": "^5.1.2",
     "esbuild": "^0.28.2",
-    "jsdom": "^26.1.0",
-    "tsx": "^4.23.13",
+    "jsdom": "^31.2.0",
+    "tsx": "^4.23.15",
     "typescript": "^7.0.2",
-    "vite": "^8.3.0",
-    "vitest": "^5.0.0",
-    "wxt": "^0.21.4"
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2",
+    "wxt": "^0.21.5"
   },
   "keywords": [
     "chrome-extension",
