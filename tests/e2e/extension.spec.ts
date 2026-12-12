@@ -117,11 +117,12 @@ test('keyword detection activates for pre-existing tab after settings update', a
       return { ...messageState, badgeText };
     };
 
-    const waitForWordDetection = async (id: number, timeoutMs = 8000) => {
+    const waitForWordsAndBadge = async (id: number, timeoutMs = 8000) => {
       const started = Date.now();
       while (Date.now() - started < timeoutMs) {
         const state = await getWordState(id);
-        if (!state.err && state.hasWords) {
+        // The popup can read matching words before the background scan updates the badge.
+        if (!state.err && state.hasWords && Number(state.badgeText) >= 1) {
           return state;
         }
         await new Promise((resolve) => setTimeout(resolve, 100));
@@ -138,7 +139,7 @@ test('keyword detection activates for pre-existing tab after settings update', a
       wordspotting_extension_on: true
     });
 
-    const after = await waitForWordDetection(tabId);
+    const after = await waitForWordsAndBadge(tabId);
 
     await chrome.tabs.remove(tabId);
     return { before, after };
